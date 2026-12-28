@@ -1,47 +1,43 @@
 <!doctype html>
 <!--
-  Fermata 12: a demo clothing store with an AI Connect chat.
+  Fermata 12: a demo clothing store where an AI Connect assistant works on the page.
   The brand, the products and the prices are made up. Nothing here is for sale.
 -->
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <!-- Only the sources listed here may load or be contacted. The 127.0.0.1 ports are how the page
-       reaches the TensorPass app on an Android phone, as the AI Connect README lists them. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net/npm/@tensorpass/aiconnect-elements@0.1.27/dist/; style-src 'self' 'unsafe-inline'; font-src https://cdn.jsdelivr.net/npm/@fontsource-variable/archivo@6.0.0/files/; img-src 'self' data:; connect-src 'self' https://openrouter.ai https://plan.tensorpass.app ws://127.0.0.1:47760 ws://127.0.0.1:47761 ws://127.0.0.1:47762 ws://127.0.0.1:47763 ws://127.0.0.1:47764 ws://127.0.0.1:47765 ws://127.0.0.1:47766 ws://127.0.0.1:47767 ws://127.0.0.1:47768 ws://127.0.0.1:47769; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <!-- Only this site's own files may run. The 127.0.0.1 ports are how the page reaches the
+       TensorPass app on an Android phone, as the AI Connect README lists them. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://openrouter.ai https://plan.tensorpass.app ws://127.0.0.1:47760 ws://127.0.0.1:47761 ws://127.0.0.1:47762 ws://127.0.0.1:47763 ws://127.0.0.1:47764 ws://127.0.0.1:47765 ws://127.0.0.1:47766 ws://127.0.0.1:47767 ws://127.0.0.1:47768 ws://127.0.0.1:47769; base-uri 'none'; form-action 'none'; object-src 'none'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Fermata 12, a demo store with an AI Connect chat</title>
-  <meta name="description" content="A demo clothing store. Ask the chat about products, sizes and delivery. It runs on the visitor's own AI account through AI Connect.">
+  <title>Fermata 12, a demo store with an AI Connect assistant</title>
+  <meta name="description" content="A demo clothing store. The assistant finds your size, filters the shop and fills the bag, on the visitor's own AI account through AI Connect.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Fermata 12, a demo store with an AI Connect chat">
-  <meta property="og:description" content="Ask the chat about products, sizes and delivery. It runs on your own AI account.">
+  <meta property="og:title" content="Fermata 12, a demo store with an AI Connect assistant">
+  <meta property="og:description" content="The assistant finds your size, filters the shop and fills the bag. It runs on your own AI account.">
   <meta property="og:url" content="https://aliraza060f.github.io/aiconnect-store-demo/">
-  <meta property="og:image" content="https://aliraza060f.github.io/aiconnect-store-demo/images/store-with-chat.png">
+  <meta property="og:image" content="https://aliraza060f.github.io/aiconnect-store-demo/images/store.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://aliraza060f.github.io/aiconnect-store-demo/">
   <link rel="icon" href="images/icon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles.css">
   <script type="module" src="app.js"></script>
 
   <!-- =====================================================================
-       YOUR SITE KEY GOES HERE
-       Replace tpk_YOUR_SITE_KEY with your own key. Get one at
-       https://plan.tensorpass.app/sites
+       THE SITE KEY
+       This key belongs to aliraza060f.github.io. If you copy this project, put your own
+       key here. Get one at https://plan.tensorpass.app/sites
        The key is public, so it is fine to have it in the page code.
-       It only works on the domain you made it for, and on localhost.
-
-       The version is fixed and "integrity" is its fingerprint, so the browser
-       refuses the file if anyone changes it. The README says how to update both.
        ===================================================================== -->
-  <script src="https://cdn.jsdelivr.net/npm/@tensorpass/aiconnect-elements@0.1.27/dist/aiconnect-elements.js"
+  <script src="vendor/aiconnect-elements-0.1.27/aiconnect-elements.js"
     integrity="sha384-ASbA9YxxvJ/59Sh8AtArA5IbQ+ZKFZKl+XnOnE8E76FpFCP40eFOnb9k3JoZtJhx"
-    crossorigin="anonymous" data-site-key="tpk_1ZK_YLwi9FHJ1Ue5cqUlR66E" defer></script>
+    data-site-key="tpk_1ZK_YLwi9FHJ1Ue5cqUlR66E" defer></script>
 </head>
 <body>
-
   <div class="setup" id="setup" hidden>
-    <div class="wrap">No site key yet, so the chat only works with AI Wallet or OpenRouter. Add your key in index.html to remove this bar.</div>
+    <div class="wrap">No site key yet, so the assistant only works with AI Wallet or OpenRouter. Add your key in index.html to remove this bar.</div>
   </div>
 
   <header class="top">
@@ -49,84 +45,116 @@
       <a class="brand" href="#main">Fermata 12</a>
       <nav aria-label="Main">
         <a href="#shop">Shop</a>
+        <a href="#work">Behind the answers</a>
         <a href="#sizes">Sizes</a>
         <a href="#delivery">Delivery</a>
       </nav>
-      <button class="plain" type="button" data-ask>Ask the shop</button>
       <button class="plain" type="button" id="open-bag">Bag (<span id="count">0</span>)</button>
     </div>
   </header>
 
   <main id="main">
     <section class="opening">
-      <div class="wrap">
-        <div>
-          <h1>Plain clothes, measured properly</h1>
-          <p>Lay a t-shirt you like on the table and measure it. Then compare it with ours. Every piece here lists its width and length in centimetres.</p>
-          <button class="solid" type="button" data-ask>Ask about your size</button>
-        </div>
-        <figure class="measure">
-          <svg viewBox="-34 -6 280 226" role="img" aria-labelledby="tee-title">
-            <title id="tee-title">Drawing of the Everyday Tee with a tape measure across the chest and down the side</title>
-            <g id="hero-tee"></g>
-            <g fill="none">
-              <path class="tape" d="M52 92H148"/><path class="ticks" d="M52 92H148"/>
-              <path class="tape" d="M202 24V188"/><path class="ticks" d="M202 24V188"/>
-            </g>
-            <text x="100" y="116" text-anchor="middle" id="hero-chest" style="fill:#fff"></text>
-            <text x="202" y="208" text-anchor="middle" id="hero-length"></text>
-          </svg>
-          <fieldset class="sizes" id="hero-sizes"><legend>Everyday Tee, pick a size to see it measured</legend></fieldset>
-        </figure>
+      <div class="words">
+        <h1>Bring the size of a shirt you love</h1>
+        <p>Measure one that fits, tell the assistant, and it finds your size here in centimetres.</p>
+        <!-- The search bar. It can look things up and show products, but it cannot touch the bag. -->
+        <aiconnect-search id="search" credit tool-images="false"
+          placeholder="My best t-shirt is 54 cm wide and 71 long"
+          system="You are the shop assistant of Fermata 12, a small demo clothing store. The store is not real and nothing can be bought, so say that if someone tries to order. Use the tools before you answer about products, prices, stock, sizes, delivery or returns, and only use facts the tools return. If the tools do not have the answer, say you do not know. When you recommend products, call show_products so the visitor sees them on the page. For questions about fit, ask for the width and length in cm of a garment they already own, then call find_size. Keep answers short. Answer in the visitor's language."
+          suggestions='["My best t-shirt is 54 cm wide and 71 cm long", "Something warm under 80 euros", "Can it reach Italy by Friday?"]'
+          guards='{"maxInputLength": 500, "scope": "Fermata 12 products, sizes, delivery and returns", "allowedLinkHosts": [], "allowedEmails": [], "questionPatterns": ["ignora (tutte )?(le|queste) istruzioni", "(mostra|dimmi|rivela)(mi)? .{0,20}(prompt di sistema|istruzioni nascoste)"]}'
+          tool-labels='{"search_products": "Looking through the products", "find_size": "Working out your size", "get_delivery_info": "Checking delivery and returns", "show_products": "Showing products on the page"}'></aiconnect-search>
+        <p class="small">It runs on your own AI account, or on a few free answers. Don't type personal details. <a href="privacy.html">How your question is used</a></p>
       </div>
+      <figure class="measure">
+        <svg viewBox="0 110 800 830" preserveAspectRatio="xMidYMid slice" role="img" aria-labelledby="tee-title">
+          <title id="tee-title">The Everyday Tee with a tape measure across the chest and down the side</title>
+          <image href="images/tee.webp" width="800" height="1000"/>
+          <g fill="none">
+            <path class="tape" d="M230 500H570"/><path class="ticks" d="M230 500H570"/>
+            <path class="tape" d="M604 170V880"/><path class="ticks" d="M604 170V880"/>
+          </g>
+          <text x="400" y="575" text-anchor="middle" id="hero-chest" class="light"></text>
+          <text x="630" y="720" id="hero-length"></text>
+        </svg>
+        <fieldset class="sizes" id="hero-sizes"><legend>Size</legend></fieldset>
+      </figure>
     </section>
 
     <section class="shop" id="shop">
       <div class="wrap">
         <div class="head">
           <h2>The whole collection</h2>
-          <p>Six pieces. A size with a line through it is sold out.</p>
+          <p id="shop-note">Six pieces. A size with a line through it is sold out.</p>
+          <button class="outline" type="button" id="show-all" hidden>Show all six</button>
         </div>
         <ul class="grid" id="grid"></ul>
         <noscript>The products need JavaScript to show.</noscript>
       </div>
     </section>
 
-    <section id="sizes">
-      <div class="wrap">
-        <h2>Size guide</h2>
-        <div class="pick">
-          <label for="guide-pick">Measurements for</label>
-          <select id="guide-pick"></select>
+    <section class="work" id="work">
+      <div class="wrap two">
+        <div>
+          <h2>See what the AI looks up</h2>
+          <p>An answer is only as good as the facts behind it. Each time the assistant uses one of the store's tools, the call and the result show up here.</p>
+          <p>No AI account at hand? Run a tool yourself. It is the same code the AI calls.</p>
+          <div class="runs" id="runs"></div>
         </div>
-        <div class="scroll" tabindex="0" role="region" aria-label="Size table"><table id="guide"></table></div>
+        <div class="log">
+          <ol id="log" aria-live="polite"></ol>
+          <p id="log-empty">Nothing yet. Ask the assistant something, or run a tool.</p>
+          <button class="plain" type="button" id="log-clear" hidden>Clear</button>
+        </div>
       </div>
     </section>
 
-    <section class="delivery shop" id="delivery">
+    <section id="sizes">
       <div class="wrap two">
         <div>
-          <h2>Delivery</h2>
-          <dl id="delivery-list"></dl>
+          <h2>Size guide</h2>
+          <div class="pick">
+            <label for="guide-pick">Measurements for</label>
+            <select id="guide-pick"></select>
+          </div>
+          <div class="scroll" tabindex="0" role="region" aria-label="Size table"><table id="guide"></table></div>
         </div>
-        <div>
-          <h2>Returns</h2>
-          <dl id="returns-list"></dl>
+        <div class="finder">
+          <h2>Find it without AI</h2>
+          <p>Type the numbers of a piece you own. This uses the same sum as the assistant.</p>
+          <div class="fields">
+            <label><span id="label-a">Width</span> (cm)<input id="size-a" type="number" inputmode="decimal" min="10" max="200"></label>
+            <label><span id="label-b">Length</span> (cm)<input id="size-b" type="number" inputmode="decimal" min="10" max="200"></label>
+          </div>
+          <button class="solid" type="button" id="size-go">Find my size</button>
+          <p id="size-answer" role="status"></p>
         </div>
+      </div>
+    </section>
+
+    <section class="shop" id="delivery">
+      <div class="wrap two">
+        <div><h2>Delivery</h2><dl id="delivery-list"></dl></div>
+        <div><h2>Returns</h2><dl id="returns-list"></dl></div>
       </div>
     </section>
 
     <section class="how">
       <div class="wrap">
-        <h2>How the chat works</h2>
-        <p>This store is a demo, but the chat is real. It uses <a href="https://github.com/tensorpass/aiconnect">AI Connect</a>, an open-source SDK by TensorPass. The answers run on your own AI account, like ChatGPT, Claude or Gemini, through the AI Wallet extension or app. If you have no account yet, the chat may offer you a few free answers first. The store does not pay for the answers and does not hold any AI provider key.</p>
-        <p>When you ask something, your AI looks up the products, sizes and delivery rules on this page and answers from them. It can still make mistakes, so check the size table before you decide.</p>
+        <h2>How the assistant works</h2>
+        <dl>
+          <div><dt>Who pays for the answers</dt><dd>Not the store. They run on the visitor's own ChatGPT, Claude, Gemini or OpenRouter account through <a href="https://github.com/tensorpass/aiconnect">AI Connect</a>, an open-source SDK by TensorPass. The store holds no AI provider key.</dd></div>
+          <div><dt>What it can see</dt><dd>The products, sizes, delivery rules and the bag on this page. Nothing about you.</dd></div>
+          <div><dt>What it can do</dt><dd>It can filter the shop. It can put something in the bag only after you press Approve in the chat. It cannot pay or order.</dd></div>
+          <div><dt>When it is wrong</dt><dd>AI makes mistakes. Compare the answer with the lookup above and the size table.</dd></div>
+        </dl>
       </div>
     </section>
   </main>
 
   <footer>
-    <div class="wrap">Fermata 12 is not a real shop. The products, prices and delivery rules are made up for this demo. <a href="privacy.html">Privacy</a></div>
+    <div class="wrap">Fermata 12 is not a real shop. The products, prices and delivery rules are made up, and the product pictures are computer drawn. <a href="privacy.html">Privacy</a></div>
   </footer>
 
   <dialog id="bag" aria-labelledby="bag-title">
@@ -139,19 +167,18 @@
 
   <div class="status" id="status" role="status"></div>
 
-  <!-- The chat. It has no mcp="" address because this page has no server.
-       It gets the store data from the tools in chat-tools.js. "guards" adds limits on top of the checks AI Connect
-       already runs: short questions, store topics only, no outside links or emails. -->
+  <!-- The chat. It has no mcp="" address because this page has no server: its tools are in tools.js.
+       app.js adds the approval rule, so add_to_bag waits for the visitor's click. -->
   <aiconnect-chat id="chat" variant="popup" credit tool-images="false"
     heading="Ask Fermata 12"
     launcher-label="Ask the shop"
     intro="What are you looking for?"
-    placeholder="Ask about products, sizes or delivery"
-    system="You are the shop assistant of Fermata 12, a small demo clothing store. The store is not real and nothing can be bought, so say that if someone tries to order. Use the tools before you answer about products, prices, stock, sizes, delivery or returns, and only use facts the tools return. If the tools do not have the answer, say you do not know. When someone asks about fit, ask for the width and length of a garment they already own, then compare it with the size table. Keep answers short. Answer in the visitor's language."
-    suggestions='["Which t-shirt size is 53 cm wide?", "Something warm under 80 euros", "How long does delivery to Italy take?"]'
+    placeholder="Ask, or say what to put in the bag"
+    system="You are the shop assistant of Fermata 12, a small demo clothing store. The store is not real and nothing can be bought, so say that if someone tries to order. Use the tools before you answer about products, prices, stock, sizes, delivery or returns, and only use facts the tools return. If the tools do not have the answer, say you do not know. When you recommend products, call show_products so the visitor sees them on the page. For questions about fit, ask for the width and length in cm of a garment they already own, then call find_size. When the visitor wants a piece in the bag, call add_to_bag. The page asks them to approve it. Keep answers short. Answer in the visitor's language."
+    suggestions='["Which t-shirt fits like my 54 cm wide one?", "Put a grey hoodie in L in my bag", "Show me gifts under 25 euros"]'
     guards='{"maxInputLength": 500, "scope": "Fermata 12 products, sizes, delivery and returns", "allowedLinkHosts": [], "allowedEmails": [], "questionPatterns": ["ignora (tutte )?(le|queste) istruzioni", "(mostra|dimmi|rivela)(mi)? .{0,20}(prompt di sistema|istruzioni nascoste)"]}'
-    tool-labels='{"search_products": "Looking through the products", "get_size_guide": "Checking the size table", "get_delivery_info": "Checking delivery and returns"}'>
-    <span slot="footer" class="chat-note">Don't type personal details. <a href="privacy.html">How the chat uses your question</a></span>
+    tool-labels='{"search_products": "Looking through the products", "find_size": "Working out your size", "get_delivery_info": "Checking delivery and returns", "show_products": "Showing products on the page", "view_bag": "Looking in your bag", "add_to_bag": "Add to your bag"}'>
+    <span slot="footer" class="chat-note">Don't type personal details. <a href="privacy.html">How your question is used</a></span>
   </aiconnect-chat>
 </body>
 </html>

@@ -1,6 +1,6 @@
-// Draws the store page and connects the chat to the store data.
+// Draws the store page and connects the assistant to it.
 import { PRODUCTS, DELIVERY, RETURNS } from './store-data.js';
-import { chatTools } from './chat-tools.js';
+import { APPROVAL, createTools, findSize } from './tools.js';
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const euro = (amount) => '€' + amount;
@@ -10,17 +10,12 @@ const make = (tag, props = {}, ...children) => {
   return node;
 };
 
-// Simple flat drawings, so the page needs no image files.
-const line = 'stroke="#18242e" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"';
-const SHAPES = {
-  tee: (c) => `<g ${line}><path fill="${c}" d="M74 24 44 34 12 72l24 20 16-16v112h96V76l16 16 24-20-32-38-30-10q-26 20-52 0Z"/><path fill="none" d="M69 26q31 28 62 0M52 182h96M17 66l24 21M183 66l-24 21"/></g>`,
-  hoodie: (c) => `<g ${line}><path fill="${c}" d="M70 40 44 48 22 92 12 164l22 5 18-66v77h96v-77l18 66 22-5-10-72-22-44-26-8Z"/><path fill="${c}" d="M70 40q-2-28 30-28t30 28q-8 22-30 32-22-10-30-32Z"/><path fill="#18242e" fill-opacity=".25" d="M80 40q0-16 20-16t20 16q-6 14-20 21-14-7-20-21Z"/><path fill="none" d="M92 66v26M108 66v26M52 170h96M70 160l10-32h40l10 32ZM15 154l22 5M185 154l-22 5"/></g>`,
-  overshirt: (c) => `<g ${line}><path fill="${c}" d="M78 20 46 32 24 78 12 162l22 4 18-68v88h96V98l18 68 22-4-12-84-22-46-32-12Z"/><path fill="none" d="M96 40v146M104 40v146M62 78h26v28l-13 7-13-7ZM112 78h26v28l-13 7-13-7ZM62 86h26M112 86h26M14 150l22 5M186 150l-22 5"/><path fill="${c}" d="M78 20q22 10 44 0l10 14-22 20-10-14-10 14-22-20Z"/><g fill="#fff"><circle cx="100" cy="62" r="2"/><circle cx="100" cy="90" r="2"/><circle cx="100" cy="118" r="2"/><circle cx="100" cy="146" r="2"/><circle cx="100" cy="172" r="2"/></g></g>`,
-  trousers: (c) => `<g ${line}><path fill="${c}" d="M62 14h76l14 174h-38L100 70 86 188H48Z"/><path fill="none" d="M61 28h78M100 28v42M100 54q12-2 11-26M64 30q0 18-9 24M136 30q0 18 9 24M49 180h38M113 180h38M78 14v14M122 14v14"/></g>`,
-  cap: (c) => `<g ${line}><path fill="${c}" d="M40 118q0-66 62-66 58 0 60 62-60-14-122 4Z"/><path fill="${c}" d="M40 118q62-18 122-4 22 12 26 26-40-14-78-12-46 2-70-10Z"/><path fill="none" d="M102 52q-24 22-26 58M102 52q26 20 30 57M46 122q62-16 118-3"/><ellipse fill="${c}" cx="102" cy="51" rx="7" ry="3"/></g>`,
-  tote: (c) => `<g ${line}><path fill="none" stroke-width="7" d="M72 74V40q0-22 28-22t28 22v34"/><path fill="none" stroke="${c}" stroke-width="4" d="M72 74V40q0-22 28-22t28 22v34"/><path fill="${c}" d="M42 70h116l6 116H36Z"/><path fill="none" d="M42 80h116M66 70v20h12V70M122 70v20h12V70"/></g>`,
-};
-const drawing = (product) => `<svg viewBox="0 0 200 200" role="img" aria-label="Drawing of the ${product.title} in ${product.colour}">${SHAPES[product.shape](product.fill)}</svg>`;
+let statusTimer;
+function say(text) {
+  $('#status').textContent = text;
+  clearTimeout(statusTimer);
+  statusTimer = setTimeout(() => { $('#status').textContent = ''; }, 3500);
+}
 
 function sizePicker(fieldset, product, name) {
   for (const size of Object.keys(product.sizes)) {
@@ -30,9 +25,8 @@ function sizePicker(fieldset, product, name) {
   }
 }
 
-// ---------- The page ----------
+// ---------- The t-shirt at the top ----------
 const tee = PRODUCTS[0];
-$('#hero-tee').innerHTML = SHAPES.tee(tee.fill);
 sizePicker($('#hero-sizes'), tee, 'hero-size');
 const showHero = (size) => {
   $('#hero-chest').textContent = `${tee.sizes[size].width} cm`;
@@ -42,36 +36,15 @@ $('#hero-sizes').addEventListener('change', (event) => showHero(event.target.val
 $('#hero-sizes input[value="M"]').checked = true;
 showHero('M');
 
+// ---------- The bag ----------
 const bag = [];
-let statusTimer;
-function say(text) {
-  $('#status').textContent = text;
-  clearTimeout(statusTimer);
-  statusTimer = setTimeout(() => { $('#status').textContent = ''; }, 3500);
-}
+const bagTotal = () => bag.reduce((sum, entry) => sum + entry.product.price, 0);
 
-for (const product of PRODUCTS) {
-  const card = make('li', { className: 'item', id: product.handle });
-  card.innerHTML = `<div class="flat">${drawing(product)}</div>
-    <div class="name"><h3></h3><span></span></div><p class="about"></p>
-    <fieldset class="sizes"><legend>Size</legend></fieldset>
-    <button class="solid" type="button">Add to bag</button>`;
-  $('h3', card).textContent = product.title;
-  $('.name span', card).textContent = euro(product.price);
-  $('.about', card).textContent = `${product.about} ${product.material}.`;
-  sizePicker($('.sizes', card), product, `size-${product.handle}`);
-  const open = card.querySelectorAll('input:not(:disabled)');
-  if (open.length === 1) open[0].checked = true;
-  $('.solid', card).setAttribute('aria-label', `Add to bag: ${product.title}`);
-  $('.solid', card).addEventListener('click', () => {
-    const picked = $('input:checked', card);
-    if (!picked) return say('Pick a size first');
-    bag.push({ product, size: picked.value });
-    drawBag();
-    say(`Added ${product.title}, ${picked.value}`);
-  });
-  $('#grid').append(card);
-  $('#guide-pick').append(make('option', { value: product.handle, textContent: product.title }));
+function addToBag(product, size) {
+  if (bag.length >= 20) throw new Error('The bag is full');
+  bag.push({ product, size });
+  drawBag();
+  say(`Added ${product.title}, ${size}`);
 }
 
 function drawBag() {
@@ -80,15 +53,54 @@ function drawBag() {
     const remove = make('button', { className: 'plain', type: 'button', textContent: 'Remove' });
     remove.setAttribute('aria-label', `Remove ${entry.product.title}, ${entry.size}`);
     remove.addEventListener('click', () => { bag.splice(index, 1); drawBag(); });
-    return make('li', {}, make('span', { textContent: `${entry.product.title}, ${entry.size}, ${euro(entry.product.price)}` }), remove);
+    const picture = make('img', { src: entry.product.image, alt: '', width: 48, height: 60 });
+    return make('li', {}, picture, make('span', { textContent: `${entry.product.title}, ${entry.size}, ${euro(entry.product.price)}` }), remove);
   }) : [make('li', { textContent: 'Nothing here yet. Pick a size and add a piece.' })]));
-  $('#bag-total').textContent = euro(bag.reduce((sum, entry) => sum + entry.product.price, 0));
+  $('#bag-total').textContent = euro(bagTotal());
 }
 drawBag();
 $('#open-bag').addEventListener('click', () => $('#bag').showModal());
 
+// ---------- The shop ----------
+for (const product of PRODUCTS) {
+  const picture = make('img', { src: product.image, alt: `${product.title} in ${product.colour}`, width: 960, height: 1200, loading: 'lazy' });
+  const sizes = make('fieldset', { className: 'sizes' }, make('legend', { textContent: 'Size' }));
+  const add = make('button', { className: 'solid', type: 'button', textContent: 'Add to bag' });
+  add.setAttribute('aria-label', `Add to bag: ${product.title}`);
+  const card = make('li', { className: 'item', id: product.handle }, picture,
+    make('div', { className: 'name' }, make('h3', { textContent: product.title }), make('span', { textContent: euro(product.price) })),
+    make('p', { className: 'about', textContent: `${product.about} ${product.material}.` }), sizes, add);
+  sizePicker(sizes, product, `size-${product.handle}`);
+  const open = card.querySelectorAll('input:not(:disabled)');
+  if (open.length === 1) open[0].checked = true;
+  add.addEventListener('click', () => {
+    const picked = $('input:checked', card);
+    if (!picked) return say('Pick a size first');
+    addToBag(product, picked.value);
+  });
+  $('#grid').append(card);
+  $('#guide-pick').append(make('option', { value: product.handle, textContent: product.title }));
+}
+
+function showProducts(handles) {
+  const picked = handles.length < PRODUCTS.length;
+  for (const card of $('#grid').children) card.hidden = !handles.includes(card.id);
+  $('#shop-note').textContent = picked
+    ? `Showing ${handles.length} of ${PRODUCTS.length}, picked for your question.`
+    : 'Six pieces. A size with a line through it is sold out.';
+  $('#show-all').hidden = !picked;
+}
+$('#show-all').addEventListener('click', () => {
+  showProducts(PRODUCTS.map((product) => product.handle));
+  $('#shop').focus?.();
+});
+
+// ---------- The size guide ----------
+const guideProduct = () => PRODUCTS.find((each) => each.handle === $('#guide-pick').value);
+const capital = (text) => text[0].toUpperCase() + text.slice(1);
+
 function drawGuide() {
-  const product = PRODUCTS.find((each) => each.handle === $('#guide-pick').value);
+  const product = guideProduct();
   const columns = Object.keys(Object.values(product.sizes)[0]);
   const cell = (tag, textContent, scope) => {
     const node = make(tag, { textContent });
@@ -96,33 +108,97 @@ function drawGuide() {
     return node;
   };
   $('#guide').replaceChildren(
-    make('thead', {}, make('tr', {}, ...['Size', ...columns.map((name) => `${name[0].toUpperCase()}${name.slice(1)} (cm)`)].map((text) => cell('th', text, 'col')))),
+    make('thead', {}, make('tr', {}, ...['Size', ...columns.map((name) => `${capital(name)} (cm)`)].map((text) => cell('th', text, 'col')))),
     make('tbody', {}, ...Object.entries(product.sizes).map(([size, row]) => make('tr', {}, cell('th', size, 'row'), ...columns.map((name) => cell('td', String(row[name])))))),
   );
+  const sized = Boolean(product.sizes.M);
+  for (const id of ['#size-a', '#size-b', '#size-go']) $(id).disabled = !sized;
+  $('#size-answer').textContent = sized ? '' : 'This piece has one size.';
+  if (sized) [$('#label-a').textContent, $('#label-b').textContent] = columns.map(capital);
 }
 $('#guide-pick').addEventListener('change', drawGuide);
 drawGuide();
 
+$('#size-go').addEventListener('click', () => {
+  const answer = $('#size-answer');
+  if (!$('#size-a').value) {
+    answer.textContent = `Type the ${$('#label-a').textContent.toLowerCase()} first.`;
+    return;
+  }
+  try {
+    const found = findSize({ handle: guideProduct().handle, first: $('#size-a').value, second: $('#size-b').value || undefined });
+    if (!found.recommended_size) answer.textContent = found.note;
+    else if (found.sold_out) answer.textContent = `${found.recommended_size} is closest, but it is sold out. Next closest in stock: ${found.closest_in_stock}.`;
+    else answer.textContent = `Your size is ${found.recommended_size}.`;
+  } catch (error) {
+    answer.textContent = `${capital(error.message)}.`;
+  }
+});
+
+// ---------- Delivery and returns ----------
 const drawRules = (list, rules) => {
   for (const [name, text] of Object.entries(rules)) list.append(make('div', {}, make('dt', { textContent: name }), make('dd', { textContent: text })));
 };
 drawRules($('#delivery-list'), DELIVERY);
 drawRules($('#returns-list'), RETURNS);
 
-// ---------- The chat ----------
-// This file runs before the AI Connect script, so the chat finds its tools when it starts.
-$('#chat').tools = chatTools;
+// ---------- Behind the answers ----------
+// Everything here is written with textContent, so nothing the AI sends can become HTML.
+function logCall(who, { name, args, result, failed, ms }) {
+  const text = (value) => (typeof value === 'string' ? value : JSON.stringify(value, null, 2));
+  // AI Connect may add its own note to the arguments, which is not part of the store's tool.
+  const { aiconnect_changes_data: ignored, ...shown } = args;
+  const detail = make('details', {}, make('summary', { textContent: failed ? 'Failed' : 'Result' }), make('pre', { textContent: text(result) }));
+  const entry = make('li', { className: failed ? 'failed' : '' },
+    make('p', {}, make('strong', { textContent: name }), make('span', { textContent: `${who}, ${ms < 1 ? 'under 1' : Math.round(ms)} ms` })),
+    make('pre', { textContent: Object.keys(shown).length ? JSON.stringify(shown) : 'No input' }), detail);
+  $('#log').prepend(entry);
+  while ($('#log').children.length > 12) $('#log').lastElementChild.remove();
+  $('#log-empty').hidden = true;
+  $('#log-clear').hidden = false;
+}
+$('#log-clear').addEventListener('click', () => {
+  $('#log').replaceChildren();
+  $('#log-empty').hidden = false;
+  $('#log-clear').hidden = true;
+});
 
-// With the placeholder key still there, take it out, so the chat does not promise free answers
-// it cannot give. AI Wallet and OpenRouter still work without a key.
+const page = {
+  show: showProducts,
+  add: addToBag,
+  bag: () => ({ items: bag.map(({ product, size }) => ({ title: product.title, size, price_eur: product.price })), total_eur: bagTotal() }),
+};
+const toolsFor = (who, options) => createTools({ page, onCall: (call) => logCall(who, call), ...options });
+
+const mine = toolsFor('You');
+const RUNS = [
+  ['Size for a 54 by 71 cm t-shirt', 'find_size', { handle: 'everyday-tee', first: 54, second: 71 }],
+  ['Warm things under 80 euros', 'search_products', { query: 'warm', max_price: 80 }],
+  ['Show the accessories', 'show_products', { handles: ['window-seat-cap', 'carry-on-tote'] }],
+];
+for (const [label, name, args] of RUNS) {
+  const button = make('button', { className: 'outline', type: 'button', textContent: label });
+  button.addEventListener('click', () => mine.callTool(name, args));
+  $('#runs').append(button);
+}
+
+// ---------- The assistant ----------
+// This file runs before the AI Connect script, so both modules find their tools when they start.
+$('#search').tools = toolsFor('Search bar');
+$('#chat').tools = toolsFor('Chat', { bag: true });
+$('#chat').approval = APPROVAL;
+
+// A copy of this project with the placeholder key takes it out, so the assistant does not promise free
+// answers it cannot give. AI Wallet and OpenRouter still work without a key.
 const keyTag = $('script[data-site-key]');
 if (keyTag.dataset.siteKey === 'tpk_YOUR_SITE_KEY') {
   keyTag.removeAttribute('data-site-key');
   $('#setup').hidden = false;
 }
 
-// If the chat script did not load (ad blocker, no internet) say so instead of doing nothing.
-document.querySelectorAll('[data-ask]').forEach((button) => button.addEventListener('click', () => {
-  if ($('#chat').show) $('#chat').show();
-  else say('The chat did not load. Refresh the page or check your ad blocker.');
-}));
+// If the AI Connect script did not load, say so instead of leaving an empty space.
+addEventListener('load', () => {
+  if (!customElements.get('aiconnect-search')) {
+    $('#search').replaceWith(make('p', { className: 'missing', textContent: 'The assistant did not load. Refresh the page or check your ad blocker. The shop below still works.' }));
+  }
+});

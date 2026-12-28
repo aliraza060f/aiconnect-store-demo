@@ -4,10 +4,12 @@
 
 | Risk | What is done |
 |---|---|
-| Someone changes the chat script on the CDN | Fixed version with a fingerprint. The browser refuses a changed file. |
-| Another script gets into the page | A content security policy only allows this site's files and the AI Connect script. Inline scripts are blocked. |
+| Someone changes the AI Connect script | It is stored in this project at a fixed version, with a fingerprint. The browser refuses a changed file, and a test checks it. The Shopify snippet loads it from a CDN with the same fingerprint. |
+| Another script gets into the page | A content security policy only allows this site's own files. Inline scripts are blocked. |
 | Someone tries to trick the AI | AI Connect's own guards, plus a 500 character limit, no outside links or emails in answers, and extra Italian patterns. |
-| The AI asks for something it should not get | The tools are read only and check their input. Only listed public fields are returned. |
+| The AI asks for something it should not get | Every tool checks its input and returns only listed public fields. |
+| The AI does something the visitor did not want | Only `add_to_bag` changes anything, and it waits for the visitor's click on every call. The search bar does not have that tool. Nothing can be paid or ordered. |
+| Text from the AI becomes code on the page | The lookup panel writes everything as plain text. |
 | Secret keys leak | There are none. The TensorPass site key is public by design. A test looks for common secret keys in the code. |
 | Personal data | No forms, no analytics, no checkout. The chat asks people not to type personal details. |
 

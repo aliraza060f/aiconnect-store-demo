@@ -1,64 +1,64 @@
-# Clothing store demo with AI Connect
+# Fermata 12: a clothing store with an AI Connect assistant
 
-A demo page for a small clothing brand, with an [AI Connect](https://github.com/tensorpass/aiconnect) chat in the corner. You can ask it about products, sizes, delivery and returns.
+A demo store where the AI does more than chat. It finds your size, filters the shop and puts things in the bag, after you approve. Built with [AI Connect](https://github.com/tensorpass/aiconnect) by TensorPass.
 
-The brand is called Fermata 12. It is not real, and the products and prices are made up.
+**Live demo: https://aliraza060f.github.io/aiconnect-store-demo/**
 
-![The store page with the chat open](images/store-with-chat.png)
+The brand, the products and the prices are made up. The product pictures are computer drawn.
+
+![The store page with the AI search bar and a measured t-shirt](images/store.png)
 
 ## Why I made it
 
-I build and manage Shopify stores for small brands. Shoppers often want to know the same things: will this fit me, when does it arrive, can I send it back. I wanted to see how AI Connect handles that on a clothing store.
+I build and manage Shopify stores for small brands. "Will this fit me?" is one of the questions shoppers ask most, and a size chart does not really answer it. So here you tell the assistant the size of a shirt you already own, and it compares the centimetres.
 
-What I like about it is that the store does not pay for the answers. They run on the visitor's own AI account (ChatGPT, Claude, Gemini and others) through AI Wallet, so the store does not need an API key from an AI company.
+The store does not pay for the answers. They run on the visitor's own AI account (ChatGPT, Claude, Gemini and others) through AI Wallet, so there is no AI key to pay for or to leak.
 
 I am not a full-time developer. I made this with help from an AI model, Claude Opus 5.6.
 
-## What is in here
+## What to try
+
+1. In the search bar: "My best t-shirt is 54 cm wide and 71 cm long"
+2. In the chat: "Put a grey hoodie in L in my bag". A card asks you to approve first.
+3. Scroll to **See what the AI looks up**. Every tool the AI used is there, with the input and the result. If you have no AI account, you can run the tools yourself with the buttons.
+
+## Which parts of AI Connect it uses
+
+| Part | How it is used here |
+|---|---|
+| `<aiconnect-search>` | The search bar at the top. It can only look things up and filter the shop. |
+| `<aiconnect-chat>` | The chat. It can also use the bag. |
+| `tools` | Six small functions in `tools.js`. The page has no server. |
+| `approval` | `add_to_bag` always waits for the visitor's click. |
+| `guards` | Short questions, store topics only, no outside links or emails. |
+| `--aic-*` tokens | The assistant has the store's font and colours. |
+
+The six tools: `search_products`, `find_size`, `get_delivery_info`, `show_products`, `view_bag` and `add_to_bag`.
+
+The size is worked out by normal code in `find_size`, not guessed by the AI. The "Find it without AI" form on the page uses the same code.
+
+## Files
 
 | File | What it is |
 |---|---|
-| `index.html`, `styles.css` | The store page. No build step. |
-| `store-data.js` | The products, delivery and return rules. Change this to make it your own store. |
-| `chat-tools.js` | What the chat can look up. |
-| `app.js` | Draws the page and connects the chat. |
-| `shopify/aiconnect-chat.liquid` | A snippet to add the same kind of chat to a real Shopify theme. |
-| `privacy.html`, `404.html` | Privacy page and error page. |
+| `index.html`, `styles.css`, `app.js` | The store page. No build step. |
+| `tools.js` | What the assistant can look up and do. |
+| `store-data.js` | Products, delivery and return rules. Change this to make it your own store. |
+| `shopify/aiconnect-chat.liquid` | A simpler chat for a real Shopify theme. |
+| `vendor/` | AI Connect 0.1.27, unchanged, so the page does not depend on a CDN. |
 | `tests/` | Automatic checks. GitHub runs them on every change. |
-| `SECURITY.md` | How the page is protected, and what is not covered. |
+| `privacy.html`, `SECURITY.md` | What happens with questions, and how the page is protected. |
 
 ## How to run it
 
-1. Download this repository.
-2. Get a free site key at [plan.tensorpass.app/sites](https://plan.tensorpass.app/sites). Use the domain where you will put the page, for example `yourname.github.io`.
-3. Open `index.html`, find **YOUR SITE KEY GOES HERE** and replace `tpk_YOUR_SITE_KEY` with your key. The key is public, so it is fine to commit it.
-4. Start a small local server in the folder:
-
-   ```bash
-   python3 -m http.server 8000
-   ```
-
-5. Open http://localhost:8000 and click "Ask the shop".
-
-It also works without a key, but then visitors need AI Wallet or an OpenRouter account. With a key, new visitors get 3 free answers in 24 hours, as the AI Connect README says. Those free answers use free AI models, and their providers may use the questions for training.
-
-To put it online with GitHub Pages, go to Settings, Pages, pick the `main` branch and save.
-
-To run the checks you need Node.js 22 or newer. There is nothing to install:
+You need Node.js 22 or newer only for the tests. There is nothing to install.
 
 ```bash
+python3 -m http.server 8000   # then open http://localhost:8000
 npm test
 ```
 
-## How the chat knows the products
-
-This page has no server. AI Connect lets a page like this give the chat its own "tools", which are small functions the AI can call. I made three:
-
-- `search_products` finds products by words, category, price or size in stock
-- `get_size_guide` gives the measurements of one product in cm
-- `get_delivery_info` gives the delivery and return rules
-
-They read the same `store-data.js` as the page, so if you change a price it changes in the chat too.
+If you copy this project, get your own free site key at [plan.tensorpass.app/sites](https://plan.tensorpass.app/sites) for your domain and put it in `index.html`, in `data-site-key`. The key is public, so it is fine to commit it. New visitors get 3 free answers in 24 hours, as the AI Connect README says. Those use free AI models, and their providers may use the questions for training.
 
 ## How to add this to a real Shopify store
 
@@ -98,28 +98,22 @@ Some things to know:
 
 ## Updating AI Connect
 
-The chat script is fixed to version 0.1.27 with a fingerprint (`integrity`), so nobody can change the file without the browser noticing. It does not update by itself. To move to a new version:
+The script does not update by itself, so check for new versions now and then. Security fixes come that way.
 
-1. Change the version number in `index.html` (the script tag and the policy at the top) and in the Shopify snippet.
-2. Make the new fingerprint and paste it after `sha384-` in both files:
-
-   ```bash
-   curl -s https://cdn.jsdelivr.net/npm/@tensorpass/aiconnect-elements@VERSION/dist/aiconnect-elements.js | openssl dgst -sha384 -binary | base64
-   ```
-
-3. Run `npm test` and ask the chat a few questions.
-
-Check for new versions now and then, because security fixes come that way.
+1. Download `aiconnect-elements.js` of the new version from npm into a new folder in `vendor/`.
+2. Make its fingerprint: `openssl dgst -sha384 -binary aiconnect-elements.js | base64`
+3. Put the new path and the fingerprint in `index.html`, and the new version and the fingerprint in the Shopify snippet.
+4. Run `npm test`. It fails if the file and the fingerprint don't match.
 
 ## What was tested and what was not
 
-- The page, the three lookups and the protections in `SECURITY.md` were tested in Chromium with AI Connect 0.1.27. The AI's side was a scripted stand-in, so this shows that the lookups work, not how good the answers are.
-- The Shopify snippet was tested with sample store data, not on a live store. Please use a copy of your theme first.
+- The tools, the approval card, the guards and the layout were tested in Chromium with AI Connect 0.1.27. In those tests the AI's side was a scripted stand-in, so they show that the page works, not how good the answers are.
+- The Shopify snippet was tested with sample store data, not on a live store. Please use a copy of your theme first. It can answer questions, but it does not have the bag or the size tool.
 
 ## Credits
 
 - [AI Connect](https://github.com/tensorpass/aiconnect) by TensorPass, Apache 2.0
-- [Archivo](https://github.com/Omnibus-Type/Archivo) font, by Omnibus-Type
+- [Archivo](https://github.com/Omnibus-Type/Archivo) font, by Omnibus-Type, SIL Open Font License
 - Store design and demo by Ali Raza: [portfolio](https://aliraza-design.netlify.app), [GitHub](https://github.com/aliraza060f)
 
 This is my own demo. It is not an official TensorPass project. The code is under the [MIT license](LICENSE).
