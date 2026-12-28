@@ -1,0 +1,108 @@
+{% comment %}
+  AI Connect chat for a Shopify theme, without an app.
+
+  1. Save this file in your theme as snippets/aiconnect-chat.liquid
+  2. Replace tpk_YOUR_SITE_KEY below with your own key from https://plan.tensorpass.app/sites
+  3. In layout/theme.liquid, render the snippet just before </body>.
+     The README has the exact line to paste.
+
+  It only reads things every visitor can already see: product search, product pages
+  and your store policies. It cannot see orders or customers.
+{% endcomment %}
+
+<aiconnect-chat id="aiconnect-chat" variant="popup" credit tool-images="false"
+  locale="{% case request.locale.iso_code %}{% when 'fr', 'he', 'ar' %}{{ request.locale.iso_code }}{% when 'zh-CN', 'zh-TW' %}zh{% else %}en{% endcase %}"
+  heading="Ask {{ shop.name | escape }}"
+  launcher-label="Ask the shop"
+  placeholder="Ask about products, sizes or delivery"
+  system="You are the shop assistant of {{ shop.name | escape }}. Use the tools before you answer about products, prices, stock, sizes, delivery or returns, and only use facts the tools return. If the tools do not have the answer, say you do not know. You cannot place orders or see past orders. Keep answers short. Answer in the visitor's language."
+  guards='{"maxInputLength": 500, "allowedLinkHosts": [], "allowedEmails": []}'
+  tool-labels='{"search_products": "Looking through the products", "get_product": "Reading the product page", "get_store_policies": "Reading the store policies"}'></aiconnect-chat>
+
+<script>
+  (() => {
+    const root = {{ routes.root_url | json }}.replace(/\/?$/, '/');
+    const currency = {{ cart.currency.iso_code | json }};
+    const policies = {
+      shipping: {{ shop.shipping_policy.body | strip_html | truncate: 6000 | json }},
+      returns: {{ shop.refund_policy.body | strip_html | truncate: 6000 | json }},
+    };
+
+    async function read(path) {
+      const response = await fetch(root + path, { headers: { accept: 'application/json' } });
+      if (!response.ok) throw new Error(`The store answered with status ${response.status}`);
+      return response.json();
+    }
+    const plainText = (html) => new DOMParser().parseFromString(html ?? '', 'text/html').body.textContent.trim().slice(0, 4000);
+
+    document.getElementById('aiconnect-chat').tools = {
+      async listTools() {
+        return [
+          {
+            name: 'search_products',
+            description: 'Search the products of this store. Returns up to 8 products with price and stock.',
+            inputSchema: {
+              type: 'object',
+              properties: { query: { type: 'string', maxLength: 80, description: 'One or two product words, in the language of the store' } },
+              required: ['query'],
+            },
+          },
+          {
+            name: 'get_product',
+            description: 'Get the description, options, and the price and stock of each variant of one product.',
+            inputSchema: {
+              type: 'object',
+              properties: { handle: { type: 'string', maxLength: 255, description: 'The handle that search_products returned' } },
+              required: ['handle'],
+            },
+          },
+          {
+            name: 'get_store_policies',
+            description: 'Get the shipping policy and the return policy of the store.',
+            inputSchema: { type: 'object', properties: {} },
+          },
+        ];
+      },
+
+      async callTool(name, args) {
+        if (name === 'search_products') {
+          const query = new URLSearchParams({ q: String(args.query ?? '').slice(0, 80), 'resources[type]': 'product', 'resources[limit]': '8' });
+          const { resources } = await read(`search/suggest.json?${query}`);
+          const products = resources.results.products;
+          if (!products.length) return 'No product matches. Try fewer or other words.';
+          return JSON.stringify(products.map((product) => ({
+            handle: product.handle, title: product.title, price: product.price, currency,
+            in_stock: product.available, page: product.url.split('?')[0],
+          })));
+        }
+        if (name === 'get_product') {
+          // A handle is letters, numbers and dashes, so the AI cannot point this at another address
+          const handle = String(args.handle ?? '');
+          if (!/^[\p{L}\p{N}_-]{1,255}$/u.test(handle)) throw new Error('Not a product handle');
+          const product = await read(`products/${encodeURIComponent(handle)}.js`);
+          return JSON.stringify({
+            title: product.title, description: plainText(product.description), page: product.url,
+            options: product.options.map((option) => option.name),
+            // Shopify gives these prices in cents
+            variants: product.variants.map((variant) => ({
+              title: variant.title, price: (variant.price / 100).toFixed(2), currency, in_stock: variant.available,
+            })),
+          });
+        }
+        if (name === 'get_store_policies') {
+          return JSON.stringify({
+            shipping: policies.shipping || 'The store has not published a shipping policy.',
+            returns: policies.returns || 'The store has not published a return policy.',
+          });
+        }
+        throw new Error('Unknown tool');
+      },
+    };
+  })();
+</script>
+
+<!-- YOUR SITE KEY GOES HERE: replace tpk_YOUR_SITE_KEY -->
+<script src="https://cdn.jsdelivr.net/npm/@tensorpass/aiconnect-elements@0.1.27/dist/aiconnect-elements.js"
+  integrity="sha384-ASbA9YxxvJ/59Sh8AtArA5IbQ+ZKFZKl+XnOnE8E76FpFCP40eFOnb9k3JoZtJhx"
+  crossorigin="anonymous"
+  data-site-key="tpk_YOUR_SITE_KEY" defer></script>
